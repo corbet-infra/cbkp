@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: LGPL-3.0-only WITH LGPL-3.0-linking-exception
+# Shared ccid runner; coverage selectors are explicit.
+schema = 1
+project = "cbkp"
+
+# The script tests that need nothing beyond bash and coreutils (stubs stand in for bao, ssh, kubectl and the PostgreSQL tools).
+[checks.openbao]
+kind = "commands"
+commands = [["bash", "contrib/openbao/openbao-backup.test.sh"]]
+
+[checks.pitr]
+kind = "commands"
+commands = [["bash", "contrib/pitr/pitr.test.sh"]]
+
+[checks.pgdump]
+kind = "commands"
+commands = [["bash", "contrib/pgdump/home-dump.test.sh"]]
+
+# The Rust tool (cbkp push, cbkp sqlite): its tests and lints, with the lock as committed.
+[checks.test]
+kind = "commands"
+commands = [["cargo", "test", "--locked"], ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"], ["cargo", "fmt", "--check"]]
+
+[checks.release-build]
+kind = "commands"
+commands = [["bash", ".ci/release-build.sh"]]
+cache = false
+
+[release]
+kind = "binary"
+version = "Cargo.toml"
+platforms = ["linux-x86_64"]
+build = ["release-build"]
+
+[render]
+render_schema = 3
+
+[jobs.verify]
+scheduler = "forgejo"
+runs_on = "linux"
+checks = ["test", "openbao", "pitr", "pgdump"]
+workflow = "ci"
+command = ["ccid:run-declared-checks"]

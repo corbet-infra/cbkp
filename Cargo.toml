@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LGPL-3.0-only WITH LGPL-3.0-linking-exception
+[package]
+name = "cbkp"
+version = "0.1.0"
+edition = "2024"
+description = "Backup tooling: the per-app backup push, consistent SQLite copies and dumps"
+license = "LGPL-3.0-only WITH LGPL-3.0-linking-exception"
+publish = false
+
+[dependencies]
+# The SQLite library compiled in (no shell, no system library in the image); `backup` gives the online backup API.
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+serde_json = "1"
+sha2 = "0.11"
+
+[dev-dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1
