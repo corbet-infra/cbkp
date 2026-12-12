@@ -37,6 +37,12 @@ stamp), `home-dump.sh` needs `PGPOD`, `prep.sh` needs `PGCLUSTER`.
 
 `contrib/openbao/backup.sh` copies the unseal credential into a group-readable export (mode 0640, published as `openbao-unseal.age`) and relies on that credential being age-encrypted already: the script does not check it, so a plaintext unseal key given to it would be exported readable by the group.
 
+## Build, run, release
+
+Build: `cargo build --release --locked` (Rust, edition per `Cargo.toml`; SQLite is compiled in). Run: `cbkp <push|pull|sqlite> ...`; a command's environment is listed in its row above. The shell pieces under `contrib/` run as they are; each script's header lists its arguments and environment variables.
+
+Release: the release workflow (`.forgejo/workflows/release.yml`, started by hand on `main`) tests the commit, builds one static x86_64 Linux binary named `cbkp-v<version>-x86_64-unknown-linux-musl` and publishes it as a release of this repository together with `SHA256SUMS`. A deployment consumes a release by pinning the version and the checksum of that file; it fetches the binary and never compiles it. The changes of each release are in [CHANGELOG.md](CHANGELOG.md).
+
 ## Checks
 
 ```sh
