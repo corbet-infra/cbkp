@@ -35,6 +35,8 @@ Every script names its environment in its header. Values that are a deployment's
 required variables, never defaults: `serve.sh` needs `STAMP_NAME` (the file name of the pull
 stamp), `home-dump.sh` needs `PGPOD`, `prep.sh` needs `PGCLUSTER`.
 
+`contrib/openbao/backup.sh` copies the unseal credential into a group-readable export (mode 0640, published as `openbao-unseal.age`) and relies on that credential being age-encrypted already: the script does not check it, so a plaintext unseal key given to it would be exported readable by the group.
+
 ## Checks
 
 ```sh
