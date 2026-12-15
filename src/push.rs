@@ -192,9 +192,19 @@ fn backup(uri: &str, out: &Path) -> Result<(), String> {
 }
 
 /// `PRAGMA integrity_check` of a copy (every row, joined by newlines: "ok" when sound) and its number of tables.
+///
+/// The copy is opened immutable: it is a finished file nobody writes. The online backup copies the source's journal mode, so the
+/// copy of a WAL database is a WAL database, and a plain read-only open of it creates `-wal` and `-shm` beside it that a read-only
+/// connection cannot remove again; they would travel with the copy and make the receiver count two files the plan never listed.
 pub fn check_copy(path: &Path) -> Res<(String, i64)> {
-    let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let uri = format!("file:{}?immutable=1", uri_path(path));
+    let c = Connection::open_with_flags(
+        &uri,
+        OpenFlags::SQLITE_OPEN_READ_ONLY
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .map_err(|e| format!("{}: {e}", path.display()))?;
     let mut st = c
         .prepare("PRAGMA integrity_check")
         .map_err(|e| e.to_string())?;
@@ -341,6 +351,20 @@ pub fn run() -> Res<()> {
     Ok(())
 }
 
+/// A path for a SQLite `file:` URI: the characters with a meaning in a URI (`%`, `?`, `#`) percent-encoded.
+fn uri_path(path: &Path) -> String {
+    let mut out = String::new();
+    for ch in path.to_string_lossy().chars() {
+        match ch {
+            '%' => out.push_str("%25"),
+            '?' => out.push_str("%3f"),
+            '#' => out.push_str("%23"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -354,6 +378,29 @@ mod tests {
         assert_eq!(p.sources[0].filters, vec!["+ /data/", "- *"]);
         assert!(Plan::parse(r#"{"app":"x","target":"y"}"#).is_err());
         assert!(Plan::parse(r#"{"app":"x","target":"y","sources":[{"root":"/r","into":"i","must":[1],"filters":[],"sqlite":[]}]}"#).is_err());
+    }
+
+    #[test]
+    fn checking_a_wal_copy_leaves_no_side_files() {
+        let dir = std::env::temp_dir().join(format!("cbkp-walcheck-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let src = dir.join("live.db");
+        let s = Connection::open(&src).unwrap();
+        s.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE t(x); INSERT INTO t VALUES (1);")
+            .unwrap();
+        let out = dir.join("copy #1?.db");
+        backup(&format!("file:{}?mode=ro", uri_path(&src)), &out).unwrap();
+        drop(s);
+        let (check, tables) = check_copy(&out).unwrap();
+        assert_eq!((check.as_str(), tables), ("ok", 1));
+        for x in ["-wal", "-shm"] {
+            assert!(
+                !side(&out, x).exists(),
+                "the check left {x} beside the copy"
+            );
+        }
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

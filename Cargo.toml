@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-only WITH LGPL-3.0-linking-exception
 [package]
 name = "cbkp"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Backup tooling: the per-app backup push, consistent SQLite copies and dumps"
 license = "LGPL-3.0-only WITH LGPL-3.0-linking-exception"
