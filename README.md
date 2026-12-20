@@ -4,6 +4,10 @@
 **Security and dependencies:** watched by Renovate (with OSV vulnerability alerts); an update is merged only when its tests pass. See the [security policy](SECURITY.md).
 <!-- ccid:security:end -->
 
+> **Moved.** This repository is a former home and takes no more changes. `cbkp` continues as the package `cbkp/` of
+> [`corbet-infra/chqb`](https://git.corbet.ch/corbet-infra/chqb) (imported with its complete history), which also cuts its
+> releases. Releases already published here stay where they are.
+
 Backup tooling: off-site copies, the OpenBao backup chain, point-in-time recovery of PostgreSQL
 and nightly logical dumps. The deployment (units, timers, keys, paths) lives in the deployment
 repository; this repository holds the logic it runs.
